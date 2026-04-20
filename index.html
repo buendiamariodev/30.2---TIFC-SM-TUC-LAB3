@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NASA APOD Explorer</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Axios via CDN (npm equivalent via CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <!-- Estilos propios -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Estrellas de fondo (generadas por JS) -->
+  <div id="stars-bg" aria-hidden="true"></div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header text-center py-4">
+    <div class="header-eyebrow">
+      <span class="orbit-dot"></span>
+      National Aeronautics and Space Administration
+      <span class="orbit-dot"></span>
+    </div>
+    <h1 class="app-title">APOD <span class="title-accent">Explorer</span></h1>
+    <p class="app-subtitle">Astronomy Picture of the Day — NASA Open API</p>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="container my-4">
+    <div class="row g-4">
+
+      <!-- ========================================
+           COLUMNA IZQUIERDA: Controles + Favoritos
+           ======================================== -->
+      <div class="col-12 col-lg-4 d-flex flex-column gap-4">
+
+        <!-- Panel: Selector de fecha -->
+        <div class="card-panel">
+          <div class="panel-header">
+            <i class="bi bi-calendar3 me-2"></i>Seleccionar Fecha
+          </div>
+
+          <div class="mt-3">
+            <label for="dateInput" class="form-label input-label">Fecha de la imagen</label>
+            <input
+              type="date"
+              id="dateInput"
+              class="form-control apod-input mb-3"
+            />
+            <button class="btn btn-apod-search w-100" onclick="fetchAPOD()">
+              <i class="bi bi-telescope me-2"></i>Explorar
+            </button>
+          </div>
+
+          <div class="divider my-3"></div>
+
+          <button class="btn btn-apod-today w-100" onclick="fetchToday()">
+            <i class="bi bi-sun me-2"></i>Foto del Día (Hoy)
+          </button>
+        </div>
+
+        <!-- Panel: Favoritos -->
+        <div class="card-panel flex-grow-1">
+          <div class="panel-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-bookmark-star-fill me-2"></i>Favoritos</span>
+            <span id="contadorFav" class="badge-count">0</span>
+          </div>
+
+          <!-- Lista de favoritos -->
+          <div id="favoritosList" class="favoritos-list mt-3"></div>
+
+          <!-- Estado vacío -->
+          <div id="favVacio" class="estado-vacio text-center py-3">
+            <div class="empty-icon">🌌</div>
+            <p class="mt-2 mb-0">Aún no hay favoritos.<br/>¡Guarda una APOD!</p>
+          </div>
+
+          <!-- Botón limpiar -->
+          <button id="btnLimpiar" class="btn btn-outline-danger btn-sm w-100 mt-3 d-none" onclick="clearFavorites()">
+            <i class="bi bi-trash me-1"></i>Limpiar favoritos
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ========================================
+           COLUMNA DERECHA: Visualizador APOD
+           ======================================== -->
+      <div class="col-12 col-lg-8">
+        <div class="card-panel h-100">
+
+          <!-- Estado cargando -->
+          <div id="estadoCargando" class="estado-cargando text-center py-5 d-none">
+            <div class="loader"></div>
+            <p class="mt-3">Contactando con la NASA...</p>
+          </div>
+
+          <!-- Estado vacío inicial -->
+          <div id="estadoInicio" class="estado-vacio text-center py-5">
+            <div class="empty-icon" style="font-size:3.5rem">🔭</div>
+            <h3 class="mt-3 empty-title">El universo te espera</h3>
+            <p>Selecciona una fecha o carga la foto del día.</p>
+          </div>
+
+          <!-- Estado error -->
+          <div id="estadoError" class="estado-error text-center py-5 d-none">
+            <div class="empty-icon" style="font-size:3rem">⚠️</div>
+            <p id="errorMsg" class="mt-2">Error al obtener la imagen.</p>
+          </div>
+
+          <!-- Resultado APOD -->
+          <div id="apodResultado" class="d-none">
+
+            <!-- Meta info: fecha + botón guardar -->
+            <div class="apod-meta d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <div>
+                <span id="apodFecha" class="apod-fecha"></span>
+                <span id="apodCopyright" class="apod-copyright ms-2"></span>
+              </div>
+              <button class="btn btn-apod-fav" onclick="saveFavorite()">
+                <i class="bi bi-bookmark-plus-fill me-2"></i>Guardar favorito
+              </button>
+            </div>
+
+            <!-- Título -->
+            <h2 id="apodTitulo" class="apod-titulo mb-3"></h2>
+
+            <!-- Imagen o Video -->
+            <div id="apodMedia" class="apod-media mb-4"></div>
+
+            <!-- Explicación -->
+            <div class="apod-explicacion-container">
+              <div class="panel-header mb-2">
+                <i class="bi bi-file-earmark-text me-2"></i>Explicación Científica
+              </div>
+              <p id="apodExplicacion" class="apod-explicacion"></p>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- App JS -->
+  <script src="app.js"></script>
+</body>
+</html>
